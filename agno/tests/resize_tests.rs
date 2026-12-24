@@ -1,5 +1,11 @@
 /// Integration tests for image resize (GPU and CPU paths).
-use agno::codec::jpeg::decode_jpeg;
+use agno::{
+    agno_image::AgnoImage,
+    codec::jpeg::decode_jpeg,
+    exif::ExifContext,
+    guard::MAX_DIMENSION,
+    lib_interface::{free_agno_image, free_agno_result, resize_image},
+};
 
 /// Returns true when the test should be skipped because it requires GPU.
 fn skip_if_no_gpu() -> bool {
@@ -61,6 +67,27 @@ fn cpu_resize_produces_correct_dimensions() {
         target_h as usize,
     );
     assert_eq!(result.len(), (target_w * target_h * 3) as usize);
+}
+
+#[test]
+fn resize_image_rejects_dimensions_outside_accepted_limits() {
+    let beyond_limit = MAX_DIMENSION as usize + 1;
+    let truncates_to_one_as_u32 = (1usize << 32) + 1;
+
+    for (width, height) in [
+        (0, 1),
+        (1, 0),
+        (beyond_limit, 1),
+        (truncates_to_one_as_u32, 1),
+    ] {
+        let source = AgnoImage::new(vec![0; 3], 1, 1, ExifContext::default());
+        let result = resize_image(Box::into_raw(Box::new(source)), width, height);
+
+        let rejected = result.image.is_null() && !result.error.is_null();
+        free_agno_image(result.image);
+        free_agno_result(result);
+        assert!(rejected, "{width}x{height} should be rejected");
+    }
 }
 
 /// Verify that resize_gpu returns None (not panics) when any storage buffer
