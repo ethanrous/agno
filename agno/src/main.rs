@@ -413,8 +413,8 @@ fn cmd_resize(args: &[String]) -> Result<(), Box<dyn Error>> {
     }
 
     let input_path = &args[0];
-    let width: u32 = args[1].parse().map_err(|_| "Invalid width")?;
-    let height: u32 = args[2].parse().map_err(|_| "Invalid height")?;
+    let width: u64 = args[1].parse().map_err(|_| "Invalid width")?;
+    let height: u64 = args[2].parse().map_err(|_| "Invalid height")?;
     let output_path = &args[3];
 
     // Load image (auto-detects format)

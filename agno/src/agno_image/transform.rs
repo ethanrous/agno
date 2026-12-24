@@ -6,14 +6,17 @@ use super::ops;
 use crate::{
     agno_image::AgnoImage,
     exif::{ExifContext, ExifValue, spec::ORIENTATION},
+    guard::check_dims,
     sony_decoder::Dimensions,
 };
 
 pub fn scale_image(
     mut a_img: AgnoImage,
-    new_width: u32,
-    new_height: u32,
+    new_width: u64,
+    new_height: u64,
 ) -> Result<AgnoImage, Box<dyn Error>> {
+    check_dims(new_width, new_height)?;
+
     debug!(
         from_width = a_img.width,
         from_height = a_img.height,
@@ -28,19 +31,14 @@ pub fn scale_image(
         a_img.as_slice(),
         a_img.width as u32,
         a_img.height as u32,
-        new_width,
-        new_height,
+        new_width as u32,
+        new_height as u32,
     ) {
         debug!("GPU resize complete");
         // The source is consumed: move its EXIF into the result, no clone.
         let exif = std::mem::take(&mut a_img.exif);
         drop(a_img);
-        return Ok(AgnoImage::new(
-            resized,
-            new_width as u64,
-            new_height as u64,
-            exif,
-        ));
+        return Ok(AgnoImage::new(resized, new_width, new_height, exif));
     }
 
     // CPU fallback
@@ -54,12 +52,7 @@ pub fn scale_image(
     );
     let exif = std::mem::take(&mut a_img.exif);
     drop(a_img);
-    Ok(AgnoImage::new(
-        resized,
-        new_width as u64,
-        new_height as u64,
-        exif,
-    ))
+    Ok(AgnoImage::new(resized, new_width, new_height, exif))
 }
 
 pub fn auto_rotate_image(

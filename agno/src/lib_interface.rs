@@ -168,7 +168,7 @@ pub extern "C" fn resize_image(
 
     unsafe {
         let real_img = Box::from_raw(img);
-        ffi_guard(|| into_result!(scale_image(*real_img, new_width as u32, new_height as u32)))
+        ffi_guard(|| into_result!(scale_image(*real_img, new_width as u64, new_height as u64)))
     }
 }
 

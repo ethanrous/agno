@@ -10,6 +10,7 @@ package agno
 import "C"
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"sync"
 	"unsafe"
@@ -119,9 +120,18 @@ func (img *Image) PageCount() int {
 	return int(img.img.page_count)
 }
 
-// Resize returns a new image scaled by the given factor.
-// The receiver is consumed by this call and must not be used afterward.
+// scaleSide returns side*scale, clamped to at least 1 pixel and to a size C.resize_image rejects.
+func scaleSide(side C.uint64_t, scale float64) C.uintptr_t {
+	return C.uintptr_t(min(max(float64(side)*scale, 1), math.MaxUint32))
+}
+
+// Resize returns a new image scaled by the given factor, with each side at least 1 pixel.
+// The receiver is consumed, even on error, unless scale is NaN or not above zero.
 func (img *Image) Resize(scale float64) (*Image, error) {
+	if math.IsNaN(scale) || scale <= 0 {
+		return nil, fmt.Errorf("agno: invalid resize scale %v", scale)
+	}
+
 	img.mu.Lock()
 
 	if img.freed {
@@ -129,12 +139,12 @@ func (img *Image) Resize(scale float64) (*Image, error) {
 		return nil, fmt.Errorf("agno: cannot resize a freed image")
 	}
 
-	newWidth := int(float64(img.img.width) * scale)
-	newHeight := int(float64(img.img.height) * scale)
+	newWidth := scaleSide(img.img.width, scale)
+	newHeight := scaleSide(img.img.height, scale)
 
 	// C.resize_image consumes the old pointer (Box::from_raw on Rust side).
 	// After this call, img.img is invalid.
-	r := C.resize_image(img.img, C.uintptr_t(newWidth), C.uintptr_t(newHeight))
+	r := C.resize_image(img.img, newWidth, newHeight)
 
 	// Mark receiver as freed so finalizer doesn't double-free.
 	img.freed = true

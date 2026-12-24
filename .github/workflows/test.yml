@@ -74,3 +74,14 @@ jobs:
 
       - name: Verify output
         run: file libagno.a
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: bindings/go/agno/go.mod
+          cache: false
+
+      - name: Test Go bindings
+        run: go test ./...
+        working-directory: bindings/go/agno
+        env:
+          CGO_LDFLAGS: -L${{ github.workspace }}
