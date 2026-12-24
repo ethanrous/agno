@@ -9,6 +9,7 @@ package agno
 */
 import "C"
 import (
+	"bytes"
 	"fmt"
 	"runtime"
 	"sync"
@@ -176,7 +177,7 @@ func (img *Image) WriteJPEG(quality int) ([]byte, error) {
 		return nil, fmt.Errorf("agno: failed to encode JPEG")
 	}
 
-	bs := C.GoBytes(unsafe.Pointer(buf.data), C.int(buf.len))
+	bs := bytes.Clone(unsafe.Slice((*byte)(buf.data), buf.len))
 	C.free_agno_buffer(buf)
 
 	return bs, nil
