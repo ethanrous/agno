@@ -50,6 +50,7 @@ impl ExifData {
     pub fn from_exif_value(v: &ExifValue) -> Self {
         match v {
             ExifValue::Byte(b) => ExifData::from_bytes(b, 1),
+            ExifValue::Undefined(b) => ExifData::from_bytes(b, 7),
             ExifValue::Ascii(s) => ExifData::from_bytes(s.as_bytes(), 2),
             ExifValue::Short(v) => {
                 let mut bytes = Vec::with_capacity(v.len() * 4);
@@ -151,11 +152,12 @@ struct IfdInfo {
 
 #[derive(Debug, Clone)]
 pub enum ExifValue {
-    Byte(Vec<u8>),              // BYTE(1) or UNDEFINED(7)
+    Byte(Vec<u8>),              // BYTE(1)
     Ascii(String),              // ASCII(2)
     Short(Vec<u16>),            // SHORT(3)
     Long(Vec<u32>),             // LONG(4)
     Rational(Vec<(u32, u32)>),  // RATIONAL(5)
+    Undefined(Vec<u8>),         // UNDEFINED(7)
     SLong(Vec<i32>),            // SLONG(9)
     SRational(Vec<(i32, i32)>), // SRATIONAL(10)
 }
@@ -601,7 +603,7 @@ impl ExifContext {
         let sr2_key = exif_values.get(&0x7221).and_then(|v| match v {
             ExifValue::Long(vals) if !vals.is_empty() => Some(vals[0]),
             // Type 7 (UNDEFINED) stores 4 bytes inline as the key
-            ExifValue::Byte(bytes) if bytes.len() >= 4 => {
+            ExifValue::Byte(bytes) | ExifValue::Undefined(bytes) if bytes.len() >= 4 => {
                 Some(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
             }
             _ => None,
@@ -724,7 +726,8 @@ fn read_value_bytes<R: Read + Seek>(
 
 fn read_entry_value(data: Vec<u8>, e: Endian, ent: &IfdEntry) -> Result<ExifValue, ExifError> {
     match ent.typ {
-        1 | 7 => Ok(ExifValue::Byte(data)), // BYTE or UNDEFINED
+        1 => Ok(ExifValue::Byte(data)),
+        7 => Ok(ExifValue::Undefined(data)),
         2 => {
             // ASCII (NUL-terminated)
             let mut s = data;

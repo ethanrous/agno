@@ -47,6 +47,7 @@ static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 const TEST_IMAGE: &str = "../tests/data/sideways.jpeg";
 const ORIENTATION_TAG: u16 = 0x0112;
+const EXIF_VERSION_TAG: u16 = 0x9000;
 
 fn c_path() -> (CString, usize) {
     let len = TEST_IMAGE.len();
@@ -129,12 +130,15 @@ fn resize_preserves_exif() {
 
     // Orientation was applied at load (auto-rotate sets it to 1) but the
     // tag must still exist on the resized image.
-    let exif = unsafe { get_exif_value(&*resized.image, ORIENTATION_TAG) };
-    assert!(
-        !exif.data.is_null() && exif.len > 0,
-        "resized image lost its EXIF data"
-    );
-    free_exif_data(exif);
+    for (tag, typ) in [(ORIENTATION_TAG, 3), (EXIF_VERSION_TAG, 7)] {
+        let exif = unsafe { get_exif_value(&*resized.image, tag) };
+        assert!(
+            !exif.data.is_null() && exif.len > 0,
+            "resized image lost its EXIF data"
+        );
+        assert_eq!(exif.typ, typ, "wrong EXIF type for tag {tag:#06x}");
+        free_exif_data(exif);
+    }
 
     free_agno_image(resized.image);
     free_agno_result(resized);
