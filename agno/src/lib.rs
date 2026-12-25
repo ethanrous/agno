@@ -9,7 +9,6 @@ mod canon_decoder;
 mod demosaic;
 pub mod exif;
 mod sony_decoder;
-mod sony_jpeg;
 mod tiff;
 
 #[cfg(feature = "gpu")]

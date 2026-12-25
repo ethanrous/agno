@@ -75,7 +75,7 @@ pub extern "C" fn function_name(args...) -> *mut ReturnType {
 | `init_agno()` | void | Initialize tracing/logging |
 | `load_image_from_path(path, len)` | `*mut AgnoImage` | Load any supported format → AgnoImage |
 | `resize_image(img, w, h)` | `*mut AgnoImage` | Scale image (GPU or CPU) → new AgnoImage |
-| `write_agno_image_to_webp(path, len, img)` | void | Export to WebP file |
+| `write_agno_image_to_webp(path, len, img)` | `bool` | Export to WebP file, false on failure |
 | `write_agno_image_to_jpeg_buffer(img, quality)` | `AgnoBuffer` | Encode to JPEG in-memory (Rust allocator) |
 | `get_exif_value(img, tag_id)` | `ExifData` | Read EXIF tag |
 | `get_gps_coordinates(img)` | `GpsCoordinates` | Extract GPS lat/lon from EXIF |

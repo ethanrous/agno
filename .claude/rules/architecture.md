@@ -73,7 +73,6 @@ agno/src/
 ├── jpeg_gpu.rs             GPU JPEG DCT acceleration
 ├── webp_gpu.rs             GPU WebP encoding
 ├── sony_decoder.rs         Sony RAW decompression (called by load/sony.rs)
-├── sony_jpeg.rs            Sony embedded JPEG utilities
 ├── canon_decoder.rs        Canon RAW LJPEG decompression (called by load/canon.rs)
 └── tiff.rs                 TIFF/IFD parser (used by RAW + EXIF)
 ```

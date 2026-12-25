@@ -7,6 +7,9 @@ use super::dct::{fdct8x8, quantize_block};
 use super::huffman::JpegBitWriter;
 use super::tables::*;
 
+/// The JPEG frame header stores each side in 16 bits.
+const MAX_SIDE: u32 = u16::MAX as u32;
+
 /// Encode RGB data as baseline JPEG with 4:2:0 chroma subsampling.
 /// Tries GPU first if available and image is large enough, falls back to CPU.
 pub fn encode_jpeg(
@@ -74,6 +77,12 @@ pub fn encode_jpeg_from_ycbcr(
     height: u32,
     quality: u8,
 ) -> Result<Vec<u8>, Box<dyn Error>> {
+    if width.max(height) > MAX_SIDE {
+        return Err(
+            format!("{width}x{height} exceeds the JPEG limit of {MAX_SIDE} per side").into(),
+        );
+    }
+
     let w = width as usize;
     let h = height as usize;
     let quality = quality.clamp(1, 100);

@@ -103,6 +103,12 @@ fn jpeg_non_multiple_of_8_dimensions() {
     assert_eq!(h, 7);
 }
 
+#[test]
+fn jpeg_rejects_side_longer_than_header_can_store() {
+    let rgb = vec![0u8; 65_536 * 3];
+    assert!(jpeg::encode_jpeg(&rgb, 65_536, 1, 75).is_err());
+}
+
 // --- WebP Tests ---
 
 #[test]
