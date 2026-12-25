@@ -116,10 +116,10 @@ fn print_exif_value(name: &str, tag: u16, value: &ExifValue) {
                 .collect();
             println!("{:<35} (0x{:04x}): {}", name, tag, values.join(" "));
         }
-        ExifValue::Byte(v) if v.len() <= 16 => {
+        ExifValue::Byte(v) | ExifValue::Undefined(v) if v.len() <= 16 => {
             println!("{:<35} (0x{:04x}): {:?}", name, tag, v)
         }
-        ExifValue::Byte(_) => {
+        ExifValue::Byte(_) | ExifValue::Undefined(_) => {
             println!("{:<35} (0x{:04x}): <binary data hidden>", name, tag)
         }
     }
