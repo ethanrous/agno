@@ -49,7 +49,10 @@ typedef struct {
 AgnoResult load_image_from_path(const char *path, uintptr_t len);
 
 #if defined(AGNO_WEBP)
-void write_agno_image_to_webp(const char *path, uintptr_t len, AgnoImage *img);
+/**
+ * Writes the image to `path` as WebP. Returns false if the file could not be written.
+ */
+bool write_agno_image_to_webp(const char *path, uintptr_t len, AgnoImage *img);
 #endif
 
 AgnoResult resize_image(AgnoImage *img, uintptr_t new_width, uintptr_t new_height);

@@ -141,6 +141,24 @@ fn resize_preserves_exif() {
 }
 
 #[test]
+fn write_webp_reports_failure() {
+    use agno::{agno_image::AgnoImage, exif::ExifContext, lib_interface::write_agno_image_to_webp};
+
+    let _guard = TEST_LOCK.lock().unwrap();
+
+    // One pixel wider than a WebP header can store.
+    let mut img = AgnoImage::new(vec![0; 16_384 * 3], 16_384, 1, ExifContext::default());
+    let path = std::env::temp_dir().join("agno_oversized.webp");
+    let path = path.to_str().unwrap();
+
+    assert!(!write_agno_image_to_webp(
+        path.as_ptr().cast(),
+        path.len(),
+        &mut img
+    ));
+}
+
+#[test]
 fn exif_value_reads_do_not_grow_rust_heap_and_buffers_are_freeable() {
     use agno::lib_interface::{free_exif_data, get_exif_value};
 

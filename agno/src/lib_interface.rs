@@ -1,9 +1,7 @@
-use std::{ffi::c_char, fs::File, os::raw::c_void, ptr::null_mut};
+use std::{ffi::c_char, os::raw::c_void, ptr::null_mut};
 
 use tracing::{debug, info, warn};
 
-#[cfg(feature = "webp")]
-use crate::sony_jpeg::write_webp_from_rgb8_writer;
 use crate::{
     agno_image::{AgnoImage, load::load_agno_image_from_file, scale_image},
     exif::ExifData,
@@ -118,9 +116,14 @@ pub extern "C" fn load_image_from_path(path: *const c_char, len: usize) -> AgnoR
     ffi_guard(|| into_result!(load_agno_image_from_file(wrapped_path.as_str())))
 }
 
+/// Writes the image to `path` as WebP. Returns false if the file could not be written.
 #[cfg(feature = "webp")]
 #[unsafe(no_mangle)]
-pub extern "C" fn write_agno_image_to_webp(path: *const c_char, len: usize, img: &mut AgnoImage) {
+pub extern "C" fn write_agno_image_to_webp(
+    path: *const c_char,
+    len: usize,
+    img: &mut AgnoImage,
+) -> bool {
     let wrapped_path = match CString::new(path as *const u8, len) {
         Ok(p) => p,
         Err(e) => {
@@ -128,29 +131,20 @@ pub extern "C" fn write_agno_image_to_webp(path: *const c_char, len: usize, img:
                 error = e,
                 "Invalid UTF-8 path passed to write_agno_image_to_webp"
             );
-            return;
+            return false;
         }
     };
     ffi_catch(
-        |_| (),
+        |_| false,
         || {
-            let file = match File::create(wrapped_path.as_str()) {
-                Ok(f) => f,
-                Err(e) => {
-                    warn!(error = ?e, "Failed to create WebP file");
-                    return;
-                }
-            };
+            let written = img
+                .to_webp(90)
+                .and_then(|buf| Ok(std::fs::write(wrapped_path.as_str(), buf)?));
 
-            if let Err(e) = write_webp_from_rgb8_writer(
-                &mut std::io::BufWriter::new(file),
-                img.as_slice(),
-                img.width as u32,
-                img.height as u32,
-                90,
-            ) {
-                warn!(error = ?e, "Failed to encode WebP");
+            if let Err(e) = &written {
+                warn!(error = ?e, "Failed to write WebP");
             }
+            written.is_ok()
         },
     )
 }

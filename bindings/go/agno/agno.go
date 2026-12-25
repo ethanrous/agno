@@ -156,7 +156,9 @@ func (img *Image) WriteWebP(path string) error {
 		return fmt.Errorf("agno: cannot write a freed image")
 	}
 
-	C.write_agno_image_to_webp(cPath, C.size_t(len(path)), img.img)
+	if !C.write_agno_image_to_webp(cPath, C.size_t(len(path)), img.img) {
+		return fmt.Errorf("agno: failed to write WebP to %s", path)
+	}
 
 	return nil
 }

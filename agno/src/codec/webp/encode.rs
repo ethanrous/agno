@@ -2,6 +2,9 @@ use super::predict::{best_16x16_mode, best_chroma_mode, predict_16x16, predict_c
 use super::quantize::{VpxQuantizer, quality_to_qindex, quantize_block};
 use super::transform::{fdct4x4, fwht4x4, idct4x4, iwht4x4};
 
+/// The VP8 frame header stores each side in 14 bits.
+const MAX_SIDE: u32 = 0x3FFF;
+
 /// YUV 4:2:0 image data with separate planes.
 pub struct Yuv420 {
     pub y: Vec<u8>,
@@ -146,6 +149,12 @@ pub fn encode_webp_from_yuv(
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let width = yuv.width;
     let height = yuv.height;
+    if width.max(height) > MAX_SIDE {
+        return Err(
+            format!("{width}x{height} exceeds the WebP limit of {MAX_SIDE} per side").into(),
+        );
+    }
+
     let mb_cols = width.div_ceil(16) as usize;
     let mb_rows = height.div_ceil(16) as usize;
     let mb_count = mb_cols * mb_rows;
